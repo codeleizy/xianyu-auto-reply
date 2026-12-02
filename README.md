@@ -4,37 +4,7 @@
 
 主系统负责账号管理、消息收发、自动回复、自动发货、商品发布与后台管理；`promotion` 子项目负责返佣账号、选品规则、素材库、发布规则、删除规则和相关修复任务。
 
-## 演示网站，注册即可直接使用
-
-
-[https://xy.zhinianboke.com/](https://xy.zhinianboke.com/)
-
-
-
-## 🔴 说明
-
-> **🔴 诚邀各位开发者提交pr，完善系统**
->
-> **🔴 承接各类项目定制，各类项目均可，有需要可联系，另外我菜，不一定都会**
-
-## 🔴 最新源码地址(建议转存)
-
-> 🔴 我用夸克网盘给你分享了「自动发货」，点击链接或复制整段内容，打开「夸克网盘APP」即可获取。
-> 
-> 🔴 /~79313YhCQU~:/
-> 
-> 🔴 **链接：https://pan.quark.cn/s/af567356cba7**
-
-## 交流群
-
-| 微信群 | QQ群 | 微信公众号 | Telegram | 赞赏支持 |
-|:---:|:---:|:---:|:---:|:---:|
-| ![微信群](https://xy.zhinianboke.com/static/qrcode/wechat-group.png) | ![QQ群](https://xy.zhinianboke.com/static/qrcode/qq-group.jpg) | ![微信公众号](https://xy.zhinianboke.com/static/qrcode/wechat-official-group.jpg) | ![Telegram](https://xy.zhinianboke.com/static/qrcode/telegram-group.png) | ![赞赏支持](https://xy.zhinianboke.com/static/qrcode/reward-group.png) |
-| 扫码加好友拉微信交流群 | 扫码加入QQ交流群 | 关注公众号发送"最新源码"获取最新代码 | 扫码加入Telegram群 | 如果觉得好用，请作者喝杯咖啡 |
-
-如群二维码过期，请关注公众号获取最新群链接。
-
----
+此仓库是 [zhinianboke/xianyu-auto-reply](https://github.com/zhinianboke/xianyu-auto-reply) 的自托管分支。店铺后台展示本地站点公告，安装本分支请使用下方的源码构建步骤。
 
 ## 功能概览
 
@@ -55,7 +25,7 @@
 | 安全设置 | 注册与登录限流、账号锁定、邮箱后缀及 IP 限制 |
 | 定时任务 | 系统任务间隔配置、启停、手动执行及安全频率检查 |
 | 日志查询 | 注册、登录、邮件、安全、回复、发货、发布与风控日志（安全日志自动保留最近 20 天） |
-| 系统管理 | 系统设置、公告、反馈、广告管理与支付充值 |
+| 系统管理 | 系统设置、本地公告、反馈与支付充值 |
 | 服务维护 | 使用管理员分销秘钥查询服务状态、在线账号与全局总数，以及重启三个后端服务 |
 | 仪表盘 | 管理员全局、今日及本人统计按查询来源独立加载，提供订单金额趋势 |
 | 远程接口 | Token 远程获取、账号查询、Cookie 同步、商品发布、订单及消息日志查询 |
@@ -80,64 +50,27 @@
 
 ## 快速开始
 
-### 一键部署
+### 通过 Docker Compose 安装本分支
 
-在 Linux 服务器上执行，使用 root 或具备免密 sudo 权限的账号；执行远程命令前需已安装 `curl`：
-
-```bash
-curl -fsSL https://xy-update.zhinianboke.com/deploy.sh | sed 's/\r$//' | bash
-```
-
-脚本自动准备 Docker / Compose、生成 `.env` 并拉取镜像部署；已有配置保留。
-
-### 一键更新
-
-在原部署目录执行：
+在 Linux 或 WSL2 中准备 Git、Docker Engine 和 Compose 插件。首次安装需要连接镜像和软件包仓库。
 
 ```bash
-curl -fsSL https://xy-update.zhinianboke.com/update.sh | sed 's/\r$//' | bash
-```
-
-已下载脚本时也可执行 `bash update.sh`。更新会拉取最新镜像并重建应用容器，保留 MySQL / Redis 数据卷与配置。此方式对应 `deploy.sh` 部署；远程数据库部署按下一节更新，源码部署按源码章节更新。
-
-### 使用远程 MySQL / Redis 部署
-
-先安装 Docker / Compose，准备好远程数据库与 Redis，再执行：
-
-```bash
-curl -fsSL https://xy-update.zhinianboke.com/deploy_remote.sh | sed 's/\r$//' | bash
-```
-
-首次运行生成 `.env.remote` 后退出。填写真实连接信息并授权部署机访问，再执行一次同样的命令完成部署；后续更新也在原目录重新执行该命令，沿用原配置。数据库或 Redis 在宿主机上时，使用容器可访问的宿主机地址，不能填写 `127.0.0.1`。远程 MySQL 的 `max_connections` 应覆盖所有服务连接池上限，单实例默认配置建议不少于 4000。
-
-### 源码 Docker 部署
-
-先安装 Git、Docker 和 Docker Compose，然后执行：
-
-```bash
-git clone https://github.com/zhinianboke/xianyu-auto-reply.git
+git clone https://github.com/codeleizy/xianyu-auto-reply.git
 cd xianyu-auto-reply
-bash build.sh rebuild
+docker compose build
+docker compose up -d
 ```
 
-首次运行会生成 `.env` 并构建启动；自定义配置后，重新执行 `bash build.sh rebuild`。
+默认管理地址为 `http://127.0.0.1:9000`。数据库密码和 JWT 签名密钥可在首次启动前通过仓库根目录的 `.env` 设置，变量名见 [Compose 配置](docker-compose.yml)。上游提供的一键安装、更新脚本及成品镜像对应上游发行版。
 
-源码更新在仓库目录执行：
+更新时先在仓库目录拉取本分支并完成构建，再切换服务：
 
 ```bash
 git pull --ff-only
-bash build.sh rebuild
+docker compose build && docker compose up -d
 ```
 
-有本地修改时先自行保存或合并修改。源码部署通过 `build.sh` 重建，`update.sh` 用于预构建镜像部署。
-
-| 命令 | 用途 |
-| --- | --- |
-| `bash build.sh start` | 启动服务 |
-| `bash build.sh stop` | 停止服务 |
-| `bash build.sh restart` | 重启服务 |
-| `bash build.sh logs` | 查看日志 |
-| `bash build.sh status` | 查看状态 |
+使用 `docker compose ps` 查看状态，`docker compose logs --tail=100` 查看近期日志。
 
 ### 极验配置（可选）
 
@@ -234,7 +167,3 @@ proxy_read_timeout 86400s;
 
 
 感谢这些优秀的开源项目为本项目的开发提供了宝贵的参考和启发！
-
-## Star History
-
-[![Star History Chart](https://star-history.dera.page/svg?repos=zhinianboke/xianyu-auto-reply&type=Date)](https://star-history.dera.page/#zhinianboke/xianyu-auto-reply&Date)

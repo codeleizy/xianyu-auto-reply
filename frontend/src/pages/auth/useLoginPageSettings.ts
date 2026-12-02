@@ -1,15 +1,14 @@
-/** 登录页登录状态检查及原有品牌、页脚、验证码设置加载。 */
+/** 登录页登录状态检查及原有品牌、验证码设置加载。 */
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { verifyToken, getLoginInfoStatus, getLoginCaptchaStatus, getLoginBrandingSettings, getAuthFooterAdSettings } from '@/api/auth'
-import { getDefaultAuthFooterAdSettings, getDefaultLoginBrandingSettings } from '@/api/settings'
+import { verifyToken, getLoginInfoStatus, getLoginCaptchaStatus, getLoginBrandingSettings } from '@/api/auth'
+import { getDefaultLoginBrandingSettings } from '@/api/settings'
 
 export function useLoginPageSettings(isAuthenticated: boolean) {
   const navigate = useNavigate()
   const [showDefaultLogin, setShowDefaultLogin] = useState(true)
   const [loginCaptchaEnabled, setLoginCaptchaEnabled] = useState<boolean | null>(null)
   const [loginBranding, setLoginBranding] = useState(() => getDefaultLoginBrandingSettings())
-  const [authFooterAd, setAuthFooterAd] = useState(() => getDefaultAuthFooterAdSettings())
 
   // Check if already logged in
   useEffect(() => {
@@ -45,13 +44,9 @@ export function useLoginPageSettings(isAuthenticated: boolean) {
     getLoginBrandingSettings()
       .then((result) => setLoginBranding(result))
       .catch(() => {})
-
-    getAuthFooterAdSettings()
-      .then((result) => setAuthFooterAd(result))
-      .catch(() => {})
   }, [])
 
 
-  return { showDefaultLogin, loginCaptchaEnabled, loginBranding, authFooterAd }
+  return { showDefaultLogin, loginCaptchaEnabled, loginBranding }
 }
 

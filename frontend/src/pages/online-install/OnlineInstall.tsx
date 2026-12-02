@@ -46,9 +46,9 @@ export function OnlineInstall() {
       <AuthNavbar />
       <main className="mx-auto max-w-6xl px-3 pb-8 pt-20 sm:px-6">
         <nav aria-label="面包屑" className="mb-4 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-          <Link to="/" className="hover:text-[rgb(var(--color-primary))]">首页</Link><span>/</span><span className="text-slate-800 dark:text-slate-100">在线安装</span>
+          <Link to="/" className="hover:text-[rgb(var(--color-primary))]">首页</Link><span>/</span><span className="text-slate-800 dark:text-slate-100">上游在线安装</span>
         </nav>
-        <h1 className="text-xl font-semibold text-slate-900 dark:text-white sm:text-2xl">在线安装</h1>
+        <h1 className="text-xl font-semibold text-slate-900 dark:text-white sm:text-2xl">上游在线安装</h1>
         <p className="mb-6 mt-2 text-sm text-slate-500 dark:text-slate-400">通过 SSH 连接服务器并执行安装脚本，实时查看安装输出和结果。</p>
         <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
@@ -122,7 +122,7 @@ export function OnlineInstall() {
         </div>
         <PublicPageFooter />
       </main>
-      <ConfirmModal isOpen={confirming} title="确认在线安装" message={<span>将在服务器 <strong className="break-all">{connectedForm.host}:{connectedForm.port}</strong> 的 SSH 登录默认目录执行部署脚本，并启动闲鱼自动回复服务。</span>} confirmText="确定安装" cancelText="关闭" onCancel={() => setConfirming(false)} onConfirm={() => { setConfirming(false); install.startInstall(connectedForm) }} />
+      <ConfirmModal isOpen={confirming} title="确认安装上游版本" message={<span>将在服务器 <strong className="break-all">{connectedForm.host}:{connectedForm.port}</strong> 的 SSH 登录默认目录执行上游部署脚本，并启动上游版本的闲鱼自动回复服务。</span>} confirmText="确定安装" cancelText="关闭" onCancel={() => setConfirming(false)} onConfirm={() => { setConfirming(false); install.startInstall(connectedForm) }} />
     </div>
   )
 }

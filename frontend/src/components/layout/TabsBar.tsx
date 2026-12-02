@@ -45,7 +45,6 @@ const routeTitles: Record<string, string> = {
   '/online-chat': '在线聊天',
   '/online-chat-new': '在线聊天',
   '/feedback': '意见反馈',
-  '/ad-apply': '广告申请',
   '/disclaimer': '免责声明',
   '/tutorial': '使用教程',
   '/admin/users': '用户管理',
@@ -68,7 +67,6 @@ const routeTitles: Record<string, string> = {
   '/admin/db-backup-logs': '数据库备份日志',
   '/admin/scheduled-tasks': '定时任务',
   '/admin/announcements': '公告管理',
-  '/admin/ad-manage': '广告管理',
   '/about': '关于',
   '/personal-settings': '个人设置',
   '/cards': '卡券管理',
@@ -98,7 +96,7 @@ const routeTitles: Record<string, string> = {
   '/blacklist': '黑名单管理',
 }
 
-const hiddenAliasPaths = new Set(['/shared-scan'])
+const obsoleteTabPaths = new Set(['/shared-scan', '/ad-apply', '/admin/ad-manage'])
 
 export const useTabsStore = create<TabsStore>()(
   persist(
@@ -195,7 +193,7 @@ export function TabsBar() {
   })
   const menuRef = useRef<HTMLDivElement>(null)
   const isAdmin = Boolean(user?.is_admin)
-  const visibleTabs = tabs.filter((tab) => !hiddenAliasPaths.has(tab.path) && !isPathBlockedForUser(tab.path, hiddenMenuKeys, isAdmin, isExeMode))
+  const visibleTabs = tabs.filter((tab) => !obsoleteTabPaths.has(tab.path) && !isPathBlockedForUser(tab.path, hiddenMenuKeys, isAdmin, isExeMode))
 
   // 监听路由变化，自动添加标签
   useEffect(() => {
@@ -212,7 +210,7 @@ export function TabsBar() {
   }, [location.pathname])
 
   useEffect(() => {
-    const blockedTabs = tabs.filter((tab) => tab.path !== '/dashboard' && (hiddenAliasPaths.has(tab.path) || isPathBlockedForUser(tab.path, hiddenMenuKeys, isAdmin, isExeMode)))
+    const blockedTabs = tabs.filter((tab) => tab.path !== '/dashboard' && (obsoleteTabPaths.has(tab.path) || isPathBlockedForUser(tab.path, hiddenMenuKeys, isAdmin, isExeMode)))
     if (blockedTabs.length === 0) {
       return
     }

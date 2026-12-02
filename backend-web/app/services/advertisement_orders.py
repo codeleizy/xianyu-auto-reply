@@ -49,15 +49,6 @@ async def unsettled_payment_ids(session: AsyncSession, ad_ids: list[int], *, loc
     }
 
 
-async def find_payment_order(session: AsyncSession, ad_id: int, user_id: int, status: str) -> RechargeOrder | None:
-    """读取广告最近一笔指定状态订单；所有支付与修改入口统一先锁广告，再锁订单。"""
-    return (await session.execute(select(RechargeOrder).where(
-        RechargeOrder.ad_id == ad_id, RechargeOrder.user_id == user_id,
-        RechargeOrder.order_type == "ad", RechargeOrder.status == status,
-    ).order_by(RechargeOrder.id.desc()).limit(1).with_for_update()
-        .execution_options(populate_existing=True))).scalar_one_or_none()
-
-
 async def lock_order_advertisement(session: AsyncSession, order_no: str, *, user_id: int | None = None,
     fallback_ad_id: int | None = None) -> None:
     """付款查询和回调在锁订单之前锁定关联广告，与二维码创建和申请修改保持同一锁顺序。"""

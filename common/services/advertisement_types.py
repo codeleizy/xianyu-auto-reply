@@ -1,4 +1,4 @@
-"""广告类型定义、展示位置及费用设置键，前后端中文名称由数据字典统一提供。"""
+"""广告类型定义及费用设置键，前后端中文名称由数据字典统一提供。"""
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
@@ -16,17 +16,6 @@ AD_PRICE_DEFAULTS = {
     f"ad_price.{ad_type.value}": ("", f"{label if label.endswith('广告') else label + '广告'}每月费用（元），空=未配置")
     for ad_type, label in AD_TYPE_LABELS.items()
 }
-AD_PLACEMENT_TYPES = {
-    "dashboard": (AdType.CAROUSEL, AdType.TEXT),
-    "home": (AdType.HOME_CAROUSEL, AdType.HOME_TEXT),
-}
-
-
-def get_placement_types(placement: str) -> tuple[AdType, AdType]:
-    """返回指定展示位置的轮播与文字类型，非法位置直接报错。"""
-    if placement not in AD_PLACEMENT_TYPES:
-        raise ValueError("广告展示位置无效")
-    return AD_PLACEMENT_TYPES[placement]
 
 
 def parse_ad_price(value: str | None) -> Decimal | None:

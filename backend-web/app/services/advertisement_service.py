@@ -1,24 +1,22 @@
-"""广告管理、申请、类型字典、费用计算与按展示位置读取的统一服务。"""
+"""历史广告管理、类型字典与费用查询。"""
 from __future__ import annotations
 
 from datetime import date
 
-from dateutil.relativedelta import relativedelta
 from loguru import logger
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.advertisement_db import retry_ad_read
 from app.services.advertisement_orders import payment_locked_ids, unsettled_payment_ids
-from app.services.remote_content_service import fetch_remote_public_ads, is_remote_fetch_request
 from common.models.advertisement import Advertisement, AdStatus, AdType
 from common.models.data_dictionary import XYDataDictionary
 from common.models.system_setting import SystemSetting
 from common.schemas.common import ApiResponse
-from common.services.advertisement_types import AD_TYPE_DICTIONARY, get_placement_types, parse_ad_price
+from common.services.advertisement_types import AD_TYPE_DICTIONARY
 from common.utils.pagination import execute_paginated_with_filters
 from common.utils.text_utils import escape_xss
-from common.utils.time_utils import get_beijing_now_naive, safe_isoformat
+from common.utils.time_utils import safe_isoformat
 from common.db.query_conditions import not_deleted
 
 
@@ -75,32 +73,6 @@ class AdvertisementService:
         }
 
     @retry_ad_read
-    async def get_public(self, placement: str, user_agent: str | None) -> ApiResponse:
-        """仅查询指定位置已复核、未删除且未过期的广告，再合并相同位置的官方广告。"""
-        try:
-            carousel_type, text_type = get_placement_types(placement)
-        except ValueError as exc:
-            return ApiResponse(success=False, code=40001, message=str(exc))
-        ads = (await self.session.execute(select(Advertisement).where(
-            not_deleted(Advertisement), Advertisement.status == AdStatus.APPROVED,
-            Advertisement.ad_type.in_((carousel_type, text_type)),
-            (Advertisement.expire_date >= get_beijing_now_naive().date()) | Advertisement.expire_date.is_(None),
-        ).order_by(desc(Advertisement.created_at)))).scalars().all()
-        labels = await self._labels()
-        groups: dict[str, list[dict]] = {"carousel": [], "text": []}
-        dedup_keys = set()
-        for ad in ads:
-            group = "carousel" if ad.ad_type == carousel_type else "text"
-            groups[group].append(self.serialize(ad, labels))
-            dedup_keys.add((ad.title, ad.link))
-        if not is_remote_fetch_request(user_agent):
-            remote = await fetch_remote_public_ads(local_dedup_keys=dedup_keys, placement=placement)
-            for group in groups:
-                groups[group].extend(remote.get(group, []))
-        logger.info("公开广告查询完成：placement={} carousel={} text={}", placement, len(groups["carousel"]), len(groups["text"]))
-        return ApiResponse(success=True, data=groups)
-
-    @retry_ad_read
     async def get_prices(self) -> ApiResponse:
         """一次查询四类单月费用；未配置返回空值，禁止用零价格掩盖缺失配置。"""
         keys = [f"ad_price.{item.value}" for item in AdType]
@@ -126,9 +98,8 @@ class AdvertisementService:
         labels = await self._labels()
         items = [self.serialize(ad, labels) for ad in ads]
         if user_id is not None:
-            locked = await payment_locked_ids(self.session, [ad.id for ad in ads])
             for item in items:
-                item["can_edit"] = item["status"] != AdStatus.APPROVED.value and item["id"] not in locked
+                item["can_edit"] = False
         return ApiResponse(success=True, data={"items": items, "total": total, "page": page, "page_size": page_size})
 
     async def _get_ad(self, ad_id: int, user_id: int | None = None) -> Advertisement | None:
@@ -197,47 +168,3 @@ class AdvertisementService:
             ad.status = selected_status
         await self.session.commit()
         return ApiResponse(success=True, message="修改成功")
-
-    async def save_application(self, user_id: int, title: str, ad_type: str, months: int, *, ad_id: int | None = None,
-        content: str | None = None, link: str | None = None, image_url: str | None = None) -> ApiResponse:
-        """创建或编辑当前用户广告申请，按所选类型价格计算总费用。"""
-        try:
-            selected_type = AdType(ad_type)
-        except ValueError:
-            return ApiResponse(success=False, code=40001, message="无效的广告类型")
-        try:
-            safe_title, safe_content = self._prepare_content(title, content, link, image_url)
-        except ValueError as exc:
-            return ApiResponse(success=False, code=40001, message=str(exc))
-        if not 1 <= months <= 120:
-            return ApiResponse(success=False, code=40001, message="购买月数必须为1至120个月")
-        value = (await self.session.execute(select(SystemSetting.value).where(
-            SystemSetting.key == f"ad_price.{selected_type.value}",
-        ))).scalar_one_or_none()
-        if not value or not value.strip():
-            return ApiResponse(success=False, code=40001, message="该广告类型尚未配置价格，请联系管理员")
-        try:
-            price = parse_ad_price(value)
-        except ValueError:
-            return ApiResponse(success=False, code=40001, message="广告价格配置异常，请联系管理员")
-        if price is None:
-            return ApiResponse(success=False, code=40001, message="该广告类型尚未配置价格，请联系管理员")
-        ad = await self._get_ad(ad_id, user_id) if ad_id is not None else Advertisement(user_id=user_id)
-        if not ad:
-            return ApiResponse(success=False, code=40001, message="广告不存在或无权修改")
-        if ad_id is not None and ad.status == AdStatus.APPROVED:
-            return ApiResponse(success=False, code=40001, message="已复核的广告禁止修改")
-        if ad_id is not None and await payment_locked_ids(self.session, [ad.id], lock=True):
-            return ApiResponse(success=False, code=40001, message="已生成支付订单的广告不能修改，请新建申请，避免付款信息不一致")
-        ad.title, ad.content = safe_title, safe_content
-        ad.link, ad.image_url, ad.ad_type = link, image_url, selected_type
-        ad.months, ad.total_amount = months, f"{price * months:.2f}"
-        ad.expire_date = get_beijing_now_naive().date() + relativedelta(months=months)
-        ad.status = AdStatus.UNPAID
-        self.session.add(ad)
-        await self.session.commit()
-        await self.session.refresh(ad)
-        logger.info("广告申请保存完成：ad_id={} user_id={} type={} amount={}", ad.id, user_id, ad_type, ad.total_amount)
-        return ApiResponse(success=True, message="修改成功" if ad_id else "提交成功", data={
-            "id": ad.id, "total_amount": ad.total_amount, "expire_date": ad.expire_date.isoformat(),
-        })
